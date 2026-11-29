@@ -20,7 +20,9 @@ export default function ActionLogPanel({ actions, onAddAction }: ActionLogPanelP
 
   return (
     <section className="glass-card p-6">
-      <h2 className="text-xl font-bold text-white mb-4">📝 Logged Green Actions</h2>
+      <h2 className="text-xl font-bold text-white mb-4">
+        <span aria-hidden="true">📝 </span>Logged Green Actions
+      </h2>
 
       <form onSubmit={handleSubmit} className="flex gap-2 mb-4">
         <label htmlFor="quick-action" className="sr-only">
@@ -53,9 +55,18 @@ export default function ActionLogPanel({ actions, onAddAction }: ActionLogPanelP
               <span className="text-emerald-400 text-xs font-bold">+{action.points} pts</span>
             </div>
             <div className="flex items-center space-x-3 text-xs text-gray-400">
-              <span>📅 {action.date}</span>
-              <span>💨 -{action.pm25Impact} µg PM2.5</span>
-              {action.co2Impact > 0 && <span>🌱 -{action.co2Impact} kg CO₂</span>}
+              <span>
+                <span aria-hidden="true">📅 </span>
+                {action.date}
+              </span>
+              <span>
+                <span aria-hidden="true">💨 </span>-{action.pm25Impact} µg PM2.5
+              </span>
+              {action.co2Impact > 0 && (
+                <span>
+                  <span aria-hidden="true">🌱 </span>-{action.co2Impact} kg CO₂
+                </span>
+              )}
             </div>
           </div>
         ))}

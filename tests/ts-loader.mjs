@@ -1,6 +1,7 @@
-import { pathToFileURL } from 'node:url';
+import { pathToFileURL, fileURLToPath } from 'node:url';
 import path from 'node:path';
 import fs from 'node:fs';
+import ts from 'typescript';
 
 const projectRoot = path.resolve(import.meta.dirname, '..');
 
@@ -18,4 +19,24 @@ export async function resolve(specifier, context, nextResolve) {
     }
   }
   return nextResolve(specifier, context);
+}
+
+export async function load(url, context, nextLoad) {
+  if (url.endsWith('.tsx')) {
+    const source = fs.readFileSync(fileURLToPath(url), 'utf8');
+    const transpiled = ts.transpileModule(source, {
+      compilerOptions: {
+        jsx: ts.JsxEmit.React,
+        module: ts.ModuleKind.ESNext,
+        target: ts.ScriptTarget.ES2022,
+        esModuleInterop: true,
+      },
+    });
+    return {
+      format: 'module',
+      source: transpiled.outputText,
+      shortCircuit: true,
+    };
+  }
+  return nextLoad(url, context);
 }

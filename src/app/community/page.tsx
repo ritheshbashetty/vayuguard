@@ -2,12 +2,12 @@
 
 import React, { useState } from 'react';
 import Navbar from '@/components/layout/Navbar';
-import ReportsTab, { type CommunityReportItem } from '@/components/community/ReportsTab';
+import ReportsTab from '@/components/community/ReportsTab';
 import ChallengesTab from '@/components/community/ChallengesTab';
 import LeaderboardTab from '@/components/community/LeaderboardTab';
-import type { CommunityChallenge } from '@/types';
+import type { CommunityChallenge, CommunityReport } from '@/types';
 
-const INITIAL_REPORTS: CommunityReportItem[] = [
+const INITIAL_REPORTS: CommunityReport[] = [
   {
     id: '1',
     userName: 'Priya S.',
@@ -61,36 +61,36 @@ const INITIAL_REPORTS: CommunityReportItem[] = [
 const INITIAL_CHALLENGES: CommunityChallenge[] = [
   {
     id: '1',
-    title: '🚶 Car-Free Commute Week',
+    title: 'Car-Free Commute Week',
     description: 'Use metro, bus, cycle, or carpool for all work/school commutes this week',
     target: 10000,
     current: 6847,
     unit: 'participants',
     participants: 6847,
     endDate: '2026-12-15',
-    reward: '🏆 Clean Commuter Badge + 500 Karma',
+    reward: 'Clean Commuter Badge + 500 Karma',
   },
   {
     id: '2',
-    title: '🌱 Plant-a-Purifier Drive',
+    title: 'Plant-a-Purifier Drive',
     description: 'Place at least 3 NASA-studied air-purifying plants in bedrooms & living spaces',
     target: 50000,
     current: 31250,
     unit: 'plants placed',
     participants: 12500,
     endDate: '2026-12-31',
-    reward: '🏆 Green Home Badge + 300 Karma',
+    reward: 'Green Home Badge + 300 Karma',
   },
   {
     id: '3',
-    title: '🍳 Clean Kitchen Week',
+    title: 'Clean Kitchen Week',
     description: 'Pre-run kitchen exhaust + use lids/induction to eliminate indoor PM2.5 cooking spikes',
     target: 5000,
     current: 2100,
     unit: 'households',
     participants: 2100,
     endDate: '2026-12-20',
-    reward: '🏆 Clean Kitchen Badge + 400 Karma',
+    reward: 'Clean Kitchen Badge + 400 Karma',
   },
 ];
 
@@ -112,10 +112,10 @@ export default function CommunityPage() {
   const [joinedChallenges, setJoinedChallenges] = useState<Record<string, boolean>>({});
   const [upvotedReports, setUpvotedReports] = useState<Record<string, boolean>>({});
 
-  const tabs: Array<{ id: TabId; label: string; count: number | null }> = [
-    { id: 'reports', label: '📍 Pollution Reports', count: reports.length },
-    { id: 'challenges', label: '🎯 Challenges', count: challenges.length },
-    { id: 'leaderboard', label: '🏆 Leaderboard', count: null },
+  const tabs: Array<{ id: TabId; icon: string; label: string; count: number | null }> = [
+    { id: 'reports', icon: '📍', label: 'Pollution Reports', count: reports.length },
+    { id: 'challenges', icon: '🎯', label: 'Challenges', count: challenges.length },
+    { id: 'leaderboard', icon: '🏆', label: 'Leaderboard', count: null },
   ];
 
   function handleTabKeyDown(e: React.KeyboardEvent, index: number) {
@@ -129,7 +129,7 @@ export default function CommunityPage() {
   }
 
   function handleAddReport(
-    input: Omit<CommunityReportItem, 'id' | 'userName' | 'city' | 'timestamp' | 'upvotes' | 'verified'>
+    input: Omit<CommunityReport, 'id' | 'userName' | 'city' | 'timestamp' | 'upvotes' | 'verified'>
   ) {
     setReports((prev) => [
       {
@@ -164,7 +164,9 @@ export default function CommunityPage() {
       <Navbar />
       <main id="main-content" className="pt-20 pb-12 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
         <div className="mb-8">
-          <h1 className="text-3xl font-bold gradient-text mb-2">👥 Community SmogMap</h1>
+          <h1 className="text-3xl font-bold gradient-text mb-2">
+            <span aria-hidden="true">👥 </span>Community SmogMap
+          </h1>
           <p className="text-gray-300">
             Crowdsourced hyperlocal smog reports, neighborhood clean-air challenges, and household karma leaderboards.
           </p>
@@ -187,6 +189,7 @@ export default function CommunityPage() {
                   : 'bg-white/5 text-gray-200 hover:bg-white/10 border border-transparent'
               }`}
             >
+              <span aria-hidden="true">{tab.icon} </span>
               {tab.label} {tab.count !== null && <span className="ml-1 opacity-75">({tab.count})</span>}
             </button>
           ))}

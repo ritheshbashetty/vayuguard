@@ -1,25 +1,13 @@
 'use client';
 
 import React, { useState } from 'react';
-
-export interface CommunityReportItem {
-  id: string;
-  userName: string;
-  area: string;
-  city: string;
-  reportedAQI: number;
-  pollutionSource: string;
-  description: string;
-  timestamp: string;
-  upvotes: number;
-  verified: boolean;
-}
+import type { CommunityReport } from '@/types';
 
 interface ReportsTabProps {
-  reports: CommunityReportItem[];
+  reports: CommunityReport[];
   upvotedReports: Record<string, boolean>;
   onUpvote: (id: string) => void;
-  onAddReport: (report: Omit<CommunityReportItem, 'id' | 'userName' | 'city' | 'timestamp' | 'upvotes' | 'verified'>) => void;
+  onAddReport: (report: Omit<CommunityReport, 'id' | 'userName' | 'city' | 'timestamp' | 'upvotes' | 'verified'>) => void;
 }
 
 export default function ReportsTab({
@@ -143,9 +131,18 @@ export default function ReportsTab({
                 </div>
                 <p className="text-sm text-gray-200 mb-2">{report.description}</p>
                 <div className="flex flex-wrap items-center gap-4 text-xs text-gray-400">
-                  <span>👤 {report.userName}</span>
-                  <span>🏭 {report.pollutionSource}</span>
-                  <span>🕐 {report.timestamp}</span>
+                  <span>
+                    <span aria-hidden="true">👤 </span>
+                    {report.userName}
+                  </span>
+                  <span>
+                    <span aria-hidden="true">🏭 </span>
+                    {report.pollutionSource}
+                  </span>
+                  <span>
+                    <span aria-hidden="true">🕐 </span>
+                    {report.timestamp}
+                  </span>
                 </div>
               </div>
               <div className="text-right ml-4">
@@ -172,7 +169,8 @@ export default function ReportsTab({
                       : 'bg-white/5 text-gray-200 hover:bg-white/10'
                   }`}
                 >
-                  👍 {report.upvotes}
+                  <span aria-hidden="true">👍 </span>
+                  {report.upvotes}
                 </button>
               </div>
             </div>

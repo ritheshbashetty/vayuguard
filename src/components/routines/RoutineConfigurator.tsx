@@ -137,7 +137,11 @@ export default function RoutineConfigurator({
         disabled={loading}
         className="w-full py-3 rounded-xl bg-gradient-to-r from-emerald-500 to-teal-600 text-white font-semibold hover:shadow-lg hover:shadow-emerald-500/25 disabled:opacity-50 disabled:cursor-not-allowed transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-300"
       >
-        {loading ? 'Generating Routine...' : '🤖 Generate My Green Routine'}
+        {loading ? 'Generating Routine...' : (
+          <>
+            <span aria-hidden="true">🤖 </span>Generate My Green Routine
+          </>
+        )}
       </button>
     </section>
   );

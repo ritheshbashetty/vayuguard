@@ -33,7 +33,9 @@ export default function IndoorAdvisorSidebar({
   return (
     <aside className="space-y-6">
       <div className="glass-card p-6 space-y-4">
-        <h2 className="text-lg font-semibold text-white">🤖 Get AI Room Advice</h2>
+        <h2 className="text-lg font-semibold text-white">
+          <span aria-hidden="true">🤖 </span>Get AI Room Advice
+        </h2>
 
         <div>
           <label htmlFor="indoor-aqi-range" className="text-sm text-gray-200 mb-1 block">
@@ -93,7 +95,9 @@ export default function IndoorAdvisorSidebar({
       )}
 
       <div className="glass-card p-6">
-        <h3 className="text-lg font-semibold mb-4">📊 Indoor Air Facts</h3>
+        <h2 className="text-lg font-semibold mb-4">
+          <span aria-hidden="true">📊 </span>Indoor Air Facts
+        </h2>
         <div className="space-y-3 text-sm">
           {INDOOR_FACTS.map((item, i) => (
             <div key={i} className="flex items-start space-x-2 p-2.5 rounded-lg bg-white/5">

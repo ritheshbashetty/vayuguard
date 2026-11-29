@@ -49,8 +49,8 @@ VāyuGuard uses a **Hybrid Intelligence Architecture** pairing **Google Gemini 2
 |---|---|---|
 | `/` | **Landing & Live Ticker** | Overview of winter smog crisis, 6 defense modules, and animated smog particle density scaled to AQI |
 | `/dashboard` | **Air Quality Command Center** | City search + GPS geolocation, live/demo WAQI pollutant breakdown (PM2.5, PM10, NO₂, O₃, CO vs. WHO limits), Family Risk bar, 7-day forecast, context-aware AI chat, and loggable high-impact actions |
-| `/routines` | **Green Routine Builder** | Interactive household & lifestyle configurator generating hour-by-hour low-emission schedules + sustainable swap impact table |
-| `/indoor` | **Indoor Air Quality Lab** | Room-filtered (Bedroom, Living, Kitchen, Office) DIY protocols (Corsi-Rosenthal/carbon box fan, cross-ventilation timing, NASA plants, wet mopping, kitchen pre-exhaust) + AI room advisor |
+| `/routines` | **Green Routine Builder** | Interactive household & lifestyle configurator generating hour-by-hour low-emission schedules + **Sustainable Alternatives & Direct Impact Explorer** |
+| `/indoor` | **Indoor Air Quality Lab** | Room-filtered (Bedroom, Living, Kitchen, Office) DIY protocols + interactive **Live Room PM2.5 Impact Simulator** + AI room advisor |
 | `/impact` | **Impact Dashboard** | Interactive Breath Exposure Calculator, Karma score, action logger, and 500k-household city-wide ripple simulator |
 | `/community` | **Community SmogMap** | Hyperlocal pollution hotspot reporting with upvotes, clean-air community challenges, and household leaderboard |
 
@@ -67,15 +67,15 @@ VāyuGuard uses a **Hybrid Intelligence Architecture** pairing **Google Gemini 2
 2. **Diurnal Inversion Pattern**: Winter urban smog routines assume standard radiative cooling/boundary-layer cycles where ground-level PM2.5 peaks during early morning (7–10 AM) and evening rush/inversion (5–9 PM), with better vertical mixing in early afternoon (1–3:30 PM).
 3. **Emission & Tree Equivalents**: Transport baselines assume ~0.21 kg CO₂/km and ~0.03 mg PM2.5/km for a typical passenger car; tree absorption uses ~22 kg CO₂/year per mature tree.
 4. **Offline/Demo Resilience**: When `WAQI_API_TOKEN` or `GEMINI_API_KEY` are not supplied in `.env.local`, the app operates with deterministic city profiles and the local Decision Engine rather than failing.
-5. **Client State**: Community reports, joined challenges, and logged impact actions are stored in client React state for lightweight, zero-database deployment under the 10 MB repository limit.
+5. **Client State & Persistence**: Logged green actions persist locally in `localStorage` (`vayuguard_impact_actions_v1`) with strict schema validation; community reports and joined challenges are managed in client React state for lightweight, zero-database deployment under the 10 MB repository limit.
 
 ---
 
 ## 5. Security, Accessibility & Testing
 
-- **Security**: Strict input validation & sanitization (`src/lib/validation.ts`) blocks malformed city names, out-of-range coordinates, malformed JSON payloads, and control characters; HTTP security headers (`X-Frame-Options: DENY`, `X-Content-Type-Options: nosniff`, `Referrer-Policy`, `Strict-Transport-Security`, `Cross-Origin-Opener-Policy`) are enforced in `next.config.js`; pure React rendering (`FormattedText.tsx`) avoids `dangerouslySetInnerHTML` XSS risks.
-- **Accessibility**: Skip-to-content link, semantic landmarks (`header`, `nav`, `main`, `aside`), `aria-live="polite"` regions, `role="progressbar"` metrics, keyboard-navigable `tablist`/`tabpanel` controls (`community/page.tsx`), `aria-controls` accordions, visible `focus-visible` rings, and `motion-reduce` particle fallbacks.
-- **Automated Tests & Typechecking**: 12 unit and API integration tests in `tests/core.test.ts` and `tests/api.test.ts` verify AQI math, impact calculations, vulnerability escalation, routine generation, input validation, and all 3 `/api/*` route handlers, enforced alongside `tsc --noEmit`, ESLint, and Next.js production builds in CI.
+- **Security**: Strict input validation & bounded payload checks (`src/lib/validation.ts`) block malformed city names, out-of-range coordinates, oversized/malformed JSON payloads, and control characters; HTTP security headers (`Content-Security-Policy`, `X-Frame-Options: DENY`, `X-Content-Type-Options: nosniff`, `Referrer-Policy`, `Strict-Transport-Security`, `Cross-Origin-Opener-Policy`) are enforced in `next.config.js`; pure React rendering (`FormattedText.tsx`) avoids `dangerouslySetInnerHTML` XSS risks; `npm audit` reports **0 vulnerabilities**.
+- **Accessibility**: Skip-to-content link, semantic landmarks (`header`, `nav`, `main`, `aside`), consistent heading hierarchy (`h1 -> h2 -> h3`), `aria-hidden="true"` on decorative icons, `aria-live="polite"` regions, `role="progressbar"` metrics, keyboard-navigable `tablist`/`tabpanel` controls (`community/page.tsx`), `aria-controls` accordions, visible `focus-visible` rings, and `prefers-reduced-motion` fallbacks.
+- **Automated Tests & Typechecking**: 17 unit, React component SSR, mocked external-fetch, and API integration tests across `tests/core.test.ts`, `tests/api.test.ts`, `tests/aqi-service.test.ts`, and `tests/components.test.ts`, enforced alongside `tsc --noEmit`, ESLint 9 (`eslint-config-next`), and Next.js 16 production builds in CI.
 
 ---
 

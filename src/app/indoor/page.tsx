@@ -4,7 +4,9 @@ import React, { useState } from 'react';
 import Navbar from '@/components/layout/Navbar';
 import HackCard from '@/components/indoor/HackCard';
 import IndoorAdvisorSidebar from '@/components/indoor/IndoorAdvisorSidebar';
+import IndoorSimulator from '@/components/indoor/IndoorSimulator';
 import { INDOOR_HACKS } from '@/lib/constants';
+import { useApp } from '@/context/AppContext';
 
 const ROOMS = [
   { id: 'all', name: 'All Rooms', icon: '🏠' },
@@ -15,11 +17,12 @@ const ROOMS = [
 ];
 
 export default function IndoorPage() {
+  const { aqiData } = useApp();
   const [selectedRoom, setSelectedRoom] = useState('all');
   const [expandedHack, setExpandedHack] = useState<string | null>('1');
   const [aiAdvice, setAiAdvice] = useState('');
   const [aiLoading, setAiLoading] = useState(false);
-  const [roomAQI, setRoomAQI] = useState(180);
+  const [roomAQI, setRoomAQI] = useState(aqiData?.aqi ?? 180);
   const [budget, setBudget] = useState('low');
 
   const filteredHacks =
@@ -57,11 +60,15 @@ export default function IndoorPage() {
       <Navbar />
       <main id="main-content" className="pt-20 pb-12 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
         <div className="mb-8">
-          <h1 className="text-3xl font-bold gradient-text mb-2">🏡 Indoor Air Quality Lab</h1>
+          <h1 className="text-3xl font-bold gradient-text mb-2">
+            <span aria-hidden="true">🏡 </span>Indoor Air Quality Lab
+          </h1>
           <p className="text-gray-300">
             Science-backed DIY air purification hacks with room-by-room PM2.5 reduction ratings and step-by-step instructions.
           </p>
         </div>
+
+        <IndoorSimulator outdoorAQI={roomAQI} />
 
         <div className="flex flex-wrap gap-3 mb-8" role="group" aria-label="Filter hacks by room">
           {ROOMS.map((room) => (

@@ -1,9 +1,10 @@
 /**
  * Input validation and sanitization helpers to protect API routes
- * against malformed payloads, injection attempts, and out-of-range values.
+ * against malformed payloads, oversized bodies, injection attempts, and out-of-range values.
  */
 
 const CITY_PATTERN = /^[a-zA-Z0-9\s,.-]{1,64}$/;
+const MAX_JSON_BODY_BYTES = 32_768;
 
 /** Strips control characters, collapses whitespace, and caps string length. */
 export function sanitizeText(input: unknown, maxLength = 500): string {
@@ -59,10 +60,14 @@ export function isValidGeminiType(value: unknown): value is GeminiRequestType {
   return typeof value === 'string' && (ALLOWED_GEMINI_TYPES as readonly string[]).includes(value);
 }
 
-/** Safely parses a JSON request object, returning null for malformed or non-object payloads. */
+/** Safely parses a bounded JSON request object, returning null for oversized or malformed payloads. */
 export async function safeParseJsonObject(request: Request): Promise<Record<string, unknown> | null> {
   try {
-    const body: unknown = await request.json();
+    const rawText = await request.text();
+    if (!rawText || rawText.length > MAX_JSON_BODY_BYTES) {
+      return null;
+    }
+    const body: unknown = JSON.parse(rawText);
     if (!body || typeof body !== 'object' || Array.isArray(body)) {
       return null;
     }

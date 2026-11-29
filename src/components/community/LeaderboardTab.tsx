@@ -18,7 +18,9 @@ export default function LeaderboardTab({ entries }: LeaderboardTabProps) {
   return (
     <section id="panel-leaderboard" role="tabpanel" aria-labelledby="tab-leaderboard" className="glass-card overflow-hidden">
       <div className="p-6 border-b border-white/10">
-        <h2 className="text-xl font-bold text-white">🏆 Community Leaderboard</h2>
+        <h2 className="text-xl font-bold text-white">
+          <span aria-hidden="true">🏆 </span>Community Leaderboard
+        </h2>
         <p className="text-sm text-gray-300 mt-1">Top households reducing urban smog this month</p>
       </div>
       <div className="divide-y divide-white/5">

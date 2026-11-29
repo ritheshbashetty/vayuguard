@@ -21,7 +21,7 @@ export default function PollutantBreakdown({ aqiData }: PollutantBreakdownProps)
   return (
     <>
       <section className="glass-card p-6">
-        <h3 className="text-lg font-semibold mb-4">Pollutant Breakdown</h3>
+        <h2 className="text-lg font-semibold mb-4">Pollutant Breakdown</h2>
         <div className="space-y-3">
           {pollutants.map((pollutant) => {
             const pct = Math.min((pollutant.value / (pollutant.limit * 3)) * 100, 100);
@@ -60,7 +60,7 @@ export default function PollutantBreakdown({ aqiData }: PollutantBreakdownProps)
 
       {hasWeather && (
         <section className="glass-card p-6">
-          <h3 className="text-lg font-semibold mb-4">Weather &amp; Dispersion</h3>
+          <h2 className="text-lg font-semibold mb-4">Weather &amp; Dispersion</h2>
           <div className="grid grid-cols-3 gap-3 text-center">
             {aqiData.iaqi.t && (
               <div className="p-2.5 rounded-xl bg-white/5">

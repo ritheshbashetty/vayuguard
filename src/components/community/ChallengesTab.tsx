@@ -55,8 +55,14 @@ export default function ChallengesTab({
 
             <div className="flex flex-wrap items-center justify-between gap-3">
               <div className="flex flex-wrap items-center gap-4 text-sm text-gray-300">
-                <span>👥 {challenge.participants.toLocaleString()} participants</span>
-                <span>🎁 {challenge.reward}</span>
+                <span>
+                  <span aria-hidden="true">👥 </span>
+                  {challenge.participants.toLocaleString()} participants
+                </span>
+                <span>
+                  <span aria-hidden="true">🎁 </span>
+                  {challenge.reward}
+                </span>
               </div>
               <button
                 type="button"

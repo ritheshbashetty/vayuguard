@@ -1,42 +1,22 @@
 'use client';
 
-import React, { createContext, useContext, useState, useCallback, useEffect, ReactNode } from 'react';
-import { AQIData, UserProfile, ImpactAction, ImpactMetrics, ChatMessage } from '@/types';
+import React, { createContext, useContext, useState, useCallback, useSyncExternalStore, ReactNode } from 'react';
+import type { AQIData, ImpactAction, ImpactMetrics } from '@/types';
 import { calculateTotalImpact } from '@/lib/impact-calculator';
 
 const STORAGE_KEY = 'vayuguard_impact_actions_v1';
+const STORAGE_EVENT = 'vayuguard-impact-updated';
+const EMPTY_ACTIONS: ImpactAction[] = [];
 
-interface AppState {
+interface AppContextType {
   aqiData: AQIData | null;
-  userProfile: UserProfile | null;
+  setAQIData: (data: AQIData | null) => void;
   impactActions: ImpactAction[];
   impactMetrics: ImpactMetrics;
-  chatMessages: ChatMessage[];
-  selectedCity: string;
-  isLoading: boolean;
-  isDemoMode: boolean;
-}
-
-interface AppContextType extends AppState {
-  setAQIData: (data: AQIData | null) => void;
-  setUserProfile: (profile: UserProfile | null) => void;
   addImpactAction: (action: ImpactAction) => void;
-  addChatMessage: (message: ChatMessage) => void;
+  selectedCity: string;
   setSelectedCity: (city: string) => void;
-  setIsLoading: (loading: boolean) => void;
-  setIsDemoMode: (demo: boolean) => void;
 }
-
-const defaultMetrics: ImpactMetrics = {
-  totalPM25Avoided: 0,
-  totalCO2Saved: 0,
-  treesEquivalent: 0,
-  healthDaysGained: 0,
-  moneySaved: 0,
-  karmaPoints: 0,
-  streak: 0,
-  communityRank: 100,
-};
 
 function isValidImpactAction(item: unknown): item is ImpactAction {
   if (!item || typeof item !== 'object') return false;
@@ -51,91 +31,67 @@ function isValidImpactAction(item: unknown): item is ImpactAction {
   );
 }
 
+let cachedRaw: string | null = null;
+let cachedParsed: ImpactAction[] = EMPTY_ACTIONS;
+
+function readStoredActions(): ImpactAction[] {
+  try {
+    const raw = window.localStorage.getItem(STORAGE_KEY);
+    if (raw === cachedRaw) return cachedParsed;
+    cachedRaw = raw;
+    if (!raw) {
+      cachedParsed = EMPTY_ACTIONS;
+      return cachedParsed;
+    }
+    const parsed: unknown = JSON.parse(raw);
+    cachedParsed = Array.isArray(parsed) ? parsed.filter(isValidImpactAction).slice(0, 100) : EMPTY_ACTIONS;
+    return cachedParsed;
+  } catch {
+    return EMPTY_ACTIONS;
+  }
+}
+
+function subscribeActions(callback: () => void): () => void {
+  const onStorage = () => callback();
+  window.addEventListener('storage', onStorage);
+  window.addEventListener(STORAGE_EVENT, onStorage);
+  return () => {
+    window.removeEventListener('storage', onStorage);
+    window.removeEventListener(STORAGE_EVENT, onStorage);
+  };
+}
+
 const AppContext = createContext<AppContextType | undefined>(undefined);
 
 export function AppProvider({ children }: { children: ReactNode }) {
-  const [state, setState] = useState<AppState>({
-    aqiData: null,
-    userProfile: null,
-    impactActions: [],
-    impactMetrics: defaultMetrics,
-    chatMessages: [],
-    selectedCity: 'delhi',
-    isLoading: false,
-    isDemoMode: true,
-  });
-
-  useEffect(() => {
-    try {
-      const saved = window.localStorage.getItem(STORAGE_KEY);
-      if (!saved) return;
-      const parsed: unknown = JSON.parse(saved);
-      if (Array.isArray(parsed)) {
-        const valid = parsed.filter(isValidImpactAction).slice(0, 100);
-        if (valid.length > 0) {
-          setState((prev) => ({
-            ...prev,
-            impactActions: valid,
-            impactMetrics: calculateTotalImpact(valid),
-          }));
-        }
-      }
-    } catch {
-      // Ignore unavailable or corrupted localStorage
-    }
-  }, []);
-
-  const setAQIData = useCallback((data: AQIData | null) => {
-    setState((prev) => ({ ...prev, aqiData: data }));
-  }, []);
-
-  const setUserProfile = useCallback((profile: UserProfile | null) => {
-    setState((prev) => ({ ...prev, userProfile: profile }));
-  }, []);
+  const [aqiData, setAQIData] = useState<AQIData | null>(null);
+  const [selectedCity, setSelectedCity] = useState<string>('delhi');
+  const impactActions = useSyncExternalStore(subscribeActions, readStoredActions, () => EMPTY_ACTIONS);
+  const impactMetrics = React.useMemo(() => calculateTotalImpact(impactActions), [impactActions]);
 
   const addImpactAction = useCallback((action: ImpactAction) => {
-    setState((prev) => {
-      const newActions = [action, ...prev.impactActions].slice(0, 100);
-      try {
-        window.localStorage.setItem(STORAGE_KEY, JSON.stringify(newActions));
-      } catch {
-        // Ignore storage quota errors
-      }
-      return {
-        ...prev,
-        impactActions: newActions,
-        impactMetrics: calculateTotalImpact(newActions),
-      };
-    });
-  }, []);
-
-  const addChatMessage = useCallback((message: ChatMessage) => {
-    setState((prev) => ({ ...prev, chatMessages: [...prev.chatMessages, message] }));
-  }, []);
-
-  const setSelectedCity = useCallback((city: string) => {
-    setState((prev) => ({ ...prev, selectedCity: city }));
-  }, []);
-
-  const setIsLoading = useCallback((loading: boolean) => {
-    setState((prev) => ({ ...prev, isLoading: loading }));
-  }, []);
-
-  const setIsDemoMode = useCallback((demo: boolean) => {
-    setState((prev) => ({ ...prev, isDemoMode: demo }));
+    const updated = [action, ...readStoredActions()].slice(0, 100);
+    try {
+      const serialized = JSON.stringify(updated);
+      cachedRaw = serialized;
+      cachedParsed = updated;
+      window.localStorage.setItem(STORAGE_KEY, serialized);
+      window.dispatchEvent(new Event(STORAGE_EVENT));
+    } catch {
+      // Ignore unavailable storage
+    }
   }, []);
 
   return (
     <AppContext.Provider
       value={{
-        ...state,
+        aqiData,
         setAQIData,
-        setUserProfile,
+        impactActions,
+        impactMetrics,
         addImpactAction,
-        addChatMessage,
+        selectedCity,
         setSelectedCity,
-        setIsLoading,
-        setIsDemoMode,
       }}
     >
       {children}

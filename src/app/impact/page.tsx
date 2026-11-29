@@ -88,7 +88,9 @@ export default function ImpactPage() {
       <Navbar />
       <main id="main-content" className="pt-20 pb-12 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
         <div className="mb-8">
-          <h1 className="text-3xl font-bold gradient-text mb-2">📊 Impact Dashboard</h1>
+          <h1 className="text-3xl font-bold gradient-text mb-2">
+            <span aria-hidden="true">📊 </span>Impact Dashboard
+          </h1>
           <p className="text-gray-300">
             Quantify your daily PM2.5 lung exposure, track carbon savings, and visualize the community ripple effect.
           </p>
@@ -100,7 +102,10 @@ export default function ImpactPage() {
               <span className="text-3xl font-black text-white">{totalPoints}</span>
             </div>
             <p className="text-lg font-bold text-white">Karma Points</p>
-            <p className="text-xs text-gray-400">🔥 {allActions.length} verified actions</p>
+            <p className="text-xs text-gray-400">
+              <span aria-hidden="true">🔥 </span>
+              {allActions.length} verified actions
+            </p>
           </div>
 
           {[
@@ -129,7 +134,9 @@ export default function ImpactPage() {
 
         {comparisons.length > 0 && (
           <section className="glass-card p-6 mb-8">
-            <h2 className="text-lg font-semibold mb-4">🔄 Your Impact Translated</h2>
+            <h2 className="text-lg font-semibold mb-4">
+              <span aria-hidden="true">🔄 </span>Your Impact Translated
+            </h2>
             <div className="grid md:grid-cols-2 gap-4">
               {comparisons.map((comp, i) => (
                 <div key={i} className="p-4 rounded-xl bg-white/5 border border-white/10 text-sm text-gray-200">
@@ -149,7 +156,9 @@ export default function ImpactPage() {
         </div>
 
         <section className="mt-8 glass-card p-8 text-center">
-          <h2 className="text-2xl font-bold text-white mb-3">🌊 The Community Ripple Effect</h2>
+          <h2 className="text-2xl font-bold text-white mb-3">
+            <span aria-hidden="true">🌊 </span>The Community Ripple Effect
+          </h2>
           <p className="text-gray-300 mb-6 max-w-2xl mx-auto">
             If 500,000 households in your metro region adopted your exact routine choices this week:
           </p>

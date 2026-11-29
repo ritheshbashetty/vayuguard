@@ -53,7 +53,9 @@ export default function BreathExposureCalculator({
 
   return (
     <section className="glass-card p-6">
-      <h2 className="text-xl font-bold text-white mb-2">🫁 Breath Exposure Calculator</h2>
+      <h2 className="text-xl font-bold text-white mb-2">
+        <span aria-hidden="true">🫁 </span>Breath Exposure Calculator
+      </h2>
       <p className="text-sm text-gray-300 mb-6">
         Calculate daily PM2.5 inhaled by your lungs (~15 L/min breathing rate) and compare against VāyuGuard habits.
       </p>

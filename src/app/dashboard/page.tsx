@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState, useEffect, useCallback } from 'react';
+import React, { useState, useEffect, useCallback, useRef } from 'react';
 import Link from 'next/link';
 import Navbar from '@/components/layout/Navbar';
 import AirParticles from '@/components/shared/AirParticles';
@@ -12,17 +12,18 @@ import ForecastPanel from '@/components/dashboard/ForecastPanel';
 import RecommendationsPanel from '@/components/dashboard/RecommendationsPanel';
 import { getAQILevel, getTimeOfDay } from '@/lib/utils';
 import { HEALTH_TIPS_BY_AQI, DEMO_CITIES } from '@/lib/constants';
-import type { ActionRecommendation, AQIData, AQILevel, FamilyRiskAssessment } from '@/types';
+import type { ActionRecommendation, AQILevel, FamilyRiskAssessment } from '@/types';
 import { useApp } from '@/context/AppContext';
 import { useGeolocation } from '@/hooks/useGeolocation';
 
 export default function DashboardPage() {
-  const { selectedCity, setSelectedCity, addImpactAction } = useApp();
+  const { aqiData, setAQIData, selectedCity, setSelectedCity, addImpactAction } = useApp();
   const geo = useGeolocation();
 
   const [customCityInput, setCustomCityInput] = useState('');
   const [familyInput, setFamilyInput] = useState('2 adults, 1 child (age 8, mild asthma)');
-  const [aqiData, setAqiData] = useState<AQIData | null>(null);
+  const familyInputRef = useRef(familyInput);
+
   const [loading, setLoading] = useState(true);
   const [chatMessages, setChatMessages] = useState<DashboardChatMessage[]>([]);
   const [chatInput, setChatInput] = useState('');
@@ -32,6 +33,10 @@ export default function DashboardPage() {
   const [recsLoading, setRecsLoading] = useState(false);
   const [isDemoMode, setIsDemoMode] = useState(false);
   const [loggedTitles, setLoggedTitles] = useState<Record<string, boolean>>({});
+
+  useEffect(() => {
+    familyInputRef.current = familyInput;
+  }, [familyInput]);
 
   const fetchRecommendations = useCallback(async (aqi: number, cityName: string, familyStr: string) => {
     setRecsLoading(true);
@@ -54,43 +59,70 @@ export default function DashboardPage() {
     setRecsLoading(false);
   }, []);
 
-  const fetchAQI = useCallback(
+  const loadTelemetry = useCallback(
     async (cityName: string, coords?: { lat: number; lng: number }) => {
-      setLoading(true);
       try {
         const url = coords
           ? `/api/aqi?lat=${coords.lat}&lng=${coords.lng}`
           : `/api/aqi?city=${encodeURIComponent(cityName)}`;
         const res = await fetch(url);
         const json = await res.json();
-        setAqiData(json.data);
+        setAQIData(json.data);
         setIsDemoMode(Boolean(json.demo));
         if (json.data) {
-          await fetchRecommendations(json.data.aqi, json.data.city || cityName, familyInput);
+          await fetchRecommendations(json.data.aqi, json.data.city || cityName, familyInputRef.current);
         }
       } catch {
-        setAqiData(null);
+        setAQIData(null);
       }
       setLoading(false);
     },
-    [familyInput, fetchRecommendations]
+    [fetchRecommendations, setAQIData]
   );
 
   useEffect(() => {
-    fetchAQI(selectedCity);
-  }, [selectedCity, fetchAQI]);
+    let active = true;
+    const url = `/api/aqi?city=${encodeURIComponent(selectedCity)}`;
+    fetch(url)
+      .then((res) => res.json())
+      .then(async (json) => {
+        if (!active) return;
+        setAQIData(json.data);
+        setIsDemoMode(Boolean(json.demo));
+        if (json.data) {
+          await fetchRecommendations(json.data.aqi, json.data.city || selectedCity, familyInputRef.current);
+        }
+        if (active) setLoading(false);
+      })
+      .catch(() => {
+        if (active) {
+          setAQIData(null);
+          setLoading(false);
+        }
+      });
+    return () => {
+      active = false;
+    };
+  }, [selectedCity, fetchRecommendations, setAQIData]);
+
+  function handleSelectCity(cityName: string) {
+    setLoading(true);
+    setSelectedCity(cityName);
+  }
 
   function handleCustomCitySubmit(e: React.FormEvent) {
     e.preventDefault();
     const cleaned = customCityInput.trim();
     if (!cleaned) return;
+    setLoading(true);
     setSelectedCity(cleaned.toLowerCase());
     setCustomCityInput('');
   }
 
   function handleUseMyLocation() {
     if (geo.latitude !== null && geo.longitude !== null) {
-      fetchAQI(geo.city || selectedCity, { lat: geo.latitude, lng: geo.longitude });
+      setLoading(true);
+      void loadTelemetry(geo.city || selectedCity, { lat: geo.latitude, lng: geo.longitude });
     }
   }
 
@@ -190,7 +222,7 @@ export default function DashboardPage() {
                   onClick={handleUseMyLocation}
                   className="px-3.5 py-2 rounded-xl bg-white/5 border border-white/15 hover:bg-white/10 text-gray-200 text-sm transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-400"
                 >
-                  📍 Use GPS
+                  <span aria-hidden="true">📍 </span>Use GPS
                 </button>
               )}
             </form>
@@ -202,7 +234,7 @@ export default function DashboardPage() {
               <button
                 key={c.name}
                 type="button"
-                onClick={() => setSelectedCity(c.name.toLowerCase())}
+                onClick={() => handleSelectCity(c.name.toLowerCase())}
                 className={`px-3.5 py-1.5 rounded-lg text-sm font-medium transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-400 ${
                   selectedCity === c.name.toLowerCase()
                     ? 'bg-emerald-500/20 text-emerald-300 border border-emerald-500/40'
@@ -243,9 +275,9 @@ export default function DashboardPage() {
 
               {healthTips.length > 0 && (
                 <section className="glass-card p-6">
-                  <h3 className="text-lg font-semibold mb-4" style={{ color: aqiLevel?.color }}>
-                    {aqiLevel?.emoji} Health Advisory
-                  </h3>
+                  <h2 className="text-lg font-semibold mb-4" style={{ color: aqiLevel?.color }}>
+                    <span aria-hidden="true">{aqiLevel?.emoji} </span>Health Advisory
+                  </h2>
                   <ul className="space-y-2">
                     {healthTips.map((tip, i) => (
                       <li key={i} className="flex items-start space-x-2 text-sm text-gray-200">
@@ -282,7 +314,9 @@ export default function DashboardPage() {
               />
 
               <section className="glass-card p-6">
-                <h3 className="text-lg font-semibold mb-4">⚡ Explore Modules</h3>
+                <h2 className="text-lg font-semibold mb-4">
+                  <span aria-hidden="true">⚡ </span>Explore Modules
+                </h2>
                 <div className="grid grid-cols-2 gap-3">
                   {[
                     { label: 'Green Routine', icon: '🔄', href: '/routines' },

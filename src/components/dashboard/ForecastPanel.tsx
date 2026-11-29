@@ -17,7 +17,9 @@ interface ForecastPanelProps {
 export default function ForecastPanel({ days }: ForecastPanelProps) {
   return (
     <section className="glass-card p-6">
-      <h3 className="text-lg font-semibold mb-4">📅 7-Day PM2.5 Forecast</h3>
+      <h2 className="text-lg font-semibold mb-4">
+        <span aria-hidden="true">📅 </span>7-Day PM2.5 Forecast
+      </h2>
       <div className="space-y-2">
         {days.slice(0, 7).map((day, i) => {
           const level = getAQILevel(day.avg);

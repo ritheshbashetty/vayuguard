@@ -15,7 +15,9 @@ export default function QuickSwapGuide() {
         onClick={() => setShowAlternatives(!showAlternatives)}
         className="w-full flex items-center justify-between text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-400 rounded-lg"
       >
-        <h2 className="text-lg font-semibold text-white">♻️ Quick Swap Guide — Direct Impact of Daily Choices</h2>
+        <h2 className="text-lg font-semibold text-white">
+          <span aria-hidden="true">♻️ </span>Quick Swap Guide — Direct Impact of Daily Choices
+        </h2>
         <span aria-hidden="true" className="text-gray-300">
           {showAlternatives ? '▲' : '▼'}
         </span>

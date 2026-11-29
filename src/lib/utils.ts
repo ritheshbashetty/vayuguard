@@ -1,4 +1,4 @@
-import type { AQILevel, AQIThreshold } from '@/types';
+import type { AQIThreshold } from '@/types';
 
 export const AQI_THRESHOLDS: AQIThreshold[] = [
   {

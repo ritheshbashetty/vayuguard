@@ -16,49 +16,49 @@ export function useGeolocation() {
     longitude: null,
     city: null,
     error: null,
-    loading: true,
+    loading: typeof navigator !== 'undefined' && Boolean(navigator.geolocation),
   });
 
   useEffect(() => {
-    if (!navigator.geolocation) {
-      setState(prev => ({ ...prev, error: 'Geolocation not supported', loading: false }));
+    if (typeof navigator === 'undefined' || !navigator.geolocation) {
       return;
     }
+
+    const controller = new AbortController();
 
     navigator.geolocation.getCurrentPosition(
       async (position) => {
         const { latitude, longitude } = position.coords;
+        if (!Number.isFinite(latitude) || !Number.isFinite(longitude)) {
+          setState({ latitude: null, longitude: null, city: null, error: 'Invalid coordinates', loading: false });
+          return;
+        }
         try {
           const response = await fetch(
-            `https://api.bigdatacloud.net/data/reverse-geocode-client?latitude=${latitude}&longitude=${longitude}&localityLanguage=en`
+            `https://api.bigdatacloud.net/data/reverse-geocode-client?latitude=${encodeURIComponent(latitude)}&longitude=${encodeURIComponent(longitude)}&localityLanguage=en`,
+            { signal: controller.signal }
           );
           const data = await response.json();
           setState({
             latitude,
             longitude,
-            city: data.city || data.locality || 'Unknown',
+            city: typeof data?.city === 'string' ? data.city : typeof data?.locality === 'string' ? data.locality : null,
             error: null,
             loading: false,
           });
         } catch {
-          setState({
-            latitude,
-            longitude,
-            city: null,
-            error: null,
-            loading: false,
-          });
+          if (!controller.signal.aborted) {
+            setState({ latitude, longitude, city: null, error: null, loading: false });
+          }
         }
       },
       (error) => {
-        setState(prev => ({
-          ...prev,
-          error: error.message,
-          loading: false,
-        }));
+        setState((prev) => ({ ...prev, error: error.message, loading: false }));
       },
       { enableHighAccuracy: true, timeout: 10000, maximumAge: 300000 }
     );
+
+    return () => controller.abort();
   }, []);
 
   return state;

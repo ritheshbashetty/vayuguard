@@ -20,7 +20,9 @@ export default function RecommendationsPanel({
 }: RecommendationsPanelProps) {
   return (
     <section className="glass-card p-6">
-      <h2 className="text-lg font-semibold mb-1">🎯 High-Impact Actions</h2>
+      <h2 className="text-lg font-semibold mb-1">
+        <span aria-hidden="true">🎯 </span>High-Impact Actions
+      </h2>
       <p className="text-xs text-gray-400 mb-4">
         Tailored for {cityLabel} · Click &ldquo;Log Action&rdquo; to credit your Impact tracker
       </p>
@@ -79,7 +81,8 @@ export default function RecommendationsPanel({
                 </div>
                 {rec.impactExplanation && (
                   <p className="text-xs text-emerald-300 mt-2 border-t border-white/10 pt-2">
-                    💡 {rec.impactExplanation}
+                    <span aria-hidden="true">💡 </span>
+                    {rec.impactExplanation}
                   </p>
                 )}
                 <button

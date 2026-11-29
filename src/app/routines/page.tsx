@@ -4,12 +4,15 @@ import React, { useState } from 'react';
 import Navbar from '@/components/layout/Navbar';
 import FormattedText from '@/components/shared/FormattedText';
 import RoutineConfigurator from '@/components/routines/RoutineConfigurator';
+import SustainableAlternativesExplorer from '@/components/routines/SustainableAlternativesExplorer';
 import QuickSwapGuide from '@/components/routines/QuickSwapGuide';
 import { assessFamilyRisk } from '@/lib/decision-engine';
+import { useApp } from '@/context/AppContext';
 
 export default function RoutinesPage() {
-  const [city, setCity] = useState('delhi');
-  const [aqi, setAqi] = useState(250);
+  const { selectedCity, aqiData } = useApp();
+  const [city, setCity] = useState(selectedCity || 'delhi');
+  const [aqi, setAqi] = useState(aqiData?.aqi ?? 250);
   const [lifestyle, setLifestyle] = useState('working professional');
   const [familyMembers, setFamilyMembers] = useState('2 adults, 1 child (age 8), 1 elderly (age 65)');
   const [routine, setRoutine] = useState('');
@@ -52,7 +55,9 @@ export default function RoutinesPage() {
       <Navbar />
       <main id="main-content" className="pt-20 pb-12 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
         <div className="mb-8">
-          <h1 className="text-3xl font-bold gradient-text mb-2">🔄 Green Routine Builder</h1>
+          <h1 className="text-3xl font-bold gradient-text mb-2">
+            <span aria-hidden="true">🔄 </span>Green Routine Builder
+          </h1>
           <p className="text-gray-300">
             Generate an hour-by-hour low-emission daily routine calibrated to your local AQI, household vulnerability, and lifestyle.
           </p>
@@ -96,6 +101,7 @@ export default function RoutinesPage() {
               </section>
             )}
 
+            <SustainableAlternativesExplorer city={city} aqi={aqi} />
             <QuickSwapGuide />
           </div>
         </div>

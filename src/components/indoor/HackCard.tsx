@@ -1,30 +1,19 @@
 'use client';
 
 import React from 'react';
-
-export interface HackItem {
-  id: string;
-  title: string;
-  description: string;
-  cost: 'free' | 'low' | 'medium' | 'high';
-  pm25ReductionPercent: number;
-  effectiveness: number;
-  materials: readonly string[];
-  steps: readonly string[];
-  scienceBehind: string;
-}
+import type { IndoorHack } from '@/types';
 
 interface HackCardProps {
-  hack: HackItem;
+  hack: IndoorHack;
   isExpanded: boolean;
   onToggle: () => void;
 }
 
-const COST_BADGES: Record<HackItem['cost'], { className: string; label: string }> = {
-  free: { className: 'bg-emerald-500/15 text-emerald-300', label: '🆓 Free' },
-  low: { className: 'bg-blue-500/15 text-blue-300', label: '💰 Low Cost' },
-  medium: { className: 'bg-amber-500/15 text-amber-300', label: '💰💰 Medium' },
-  high: { className: 'bg-red-500/15 text-red-300', label: '💰💰💰 High' },
+const COST_BADGES: Record<IndoorHack['cost'], { className: string; label: string }> = {
+  free: { className: 'bg-emerald-500/15 text-emerald-300', label: 'Free' },
+  low: { className: 'bg-blue-500/15 text-blue-300', label: 'Low Cost' },
+  medium: { className: 'bg-amber-500/15 text-amber-300', label: 'Medium' },
+  high: { className: 'bg-red-500/15 text-red-300', label: 'High' },
 };
 
 export default function HackCard({ hack, isExpanded, onToggle }: HackCardProps) {
@@ -53,7 +42,7 @@ export default function HackCard({ hack, isExpanded, onToggle }: HackCardProps) 
               <span className="text-2xl font-bold text-emerald-400">{hack.pm25ReductionPercent}%</span>
               <p className="text-xs text-gray-400">PM2.5 Reduction</p>
             </div>
-            <span aria-hidden="true" className="text-gray-400">
+            <span aria-hidden="true" className="text-gray-300">
               {isExpanded ? '▲' : '▼'}
             </span>
           </div>
@@ -73,7 +62,9 @@ export default function HackCard({ hack, isExpanded, onToggle }: HackCardProps) 
         <div id={panelId} className="px-6 pb-6 space-y-4 border-t border-white/10 pt-4">
           {hack.materials.length > 0 && (
             <div>
-              <h3 className="text-sm font-semibold text-white mb-2">🛠️ Materials Needed</h3>
+              <h3 className="text-sm font-semibold text-white mb-2">
+                <span aria-hidden="true">🛠️ </span>Materials Needed
+              </h3>
               <div className="flex flex-wrap gap-2">
                 {hack.materials.map((mat, i) => (
                   <span key={i} className="px-3 py-1 rounded-lg bg-white/5 text-xs text-gray-200">
@@ -85,7 +76,9 @@ export default function HackCard({ hack, isExpanded, onToggle }: HackCardProps) 
           )}
 
           <div>
-            <h3 className="text-sm font-semibold text-white mb-2">📋 Implementation Steps</h3>
+            <h3 className="text-sm font-semibold text-white mb-2">
+              <span aria-hidden="true">📋 </span>Implementation Steps
+            </h3>
             <ol className="space-y-2">
               {hack.steps.map((step, i) => (
                 <li key={i} className="flex items-start space-x-3 text-sm text-gray-200">
@@ -99,7 +92,9 @@ export default function HackCard({ hack, isExpanded, onToggle }: HackCardProps) 
           </div>
 
           <div className="p-4 rounded-xl bg-emerald-500/5 border border-emerald-500/15">
-            <h3 className="text-sm font-semibold text-emerald-400 mb-1">🔬 The Science Behind It</h3>
+            <h3 className="text-sm font-semibold text-emerald-400 mb-1">
+              <span aria-hidden="true">🔬 </span>The Science Behind It
+            </h3>
             <p className="text-sm text-gray-200">{hack.scienceBehind}</p>
           </div>
         </div>
