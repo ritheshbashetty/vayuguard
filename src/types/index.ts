@@ -179,6 +179,28 @@ export interface ChatMessage {
   };
 }
 
+export interface ActionRecommendation {
+  title: string;
+  description: string;
+  category: 'routine' | 'indoor' | 'transport' | 'energy' | 'food' | 'community';
+  pm25Reduction: number;
+  co2Reduction: number;
+  healthBenefit: string;
+  costSaving: number;
+  difficulty: 'easy' | 'medium' | 'hard';
+  timeToImplement: string;
+  impactExplanation: string;
+}
+
+export interface FamilyRiskAssessment {
+  vulnerabilityScore: number;
+  riskLabel: 'Standard' | 'Elevated' | 'High Sensitivity' | 'Critical Protection';
+  effectiveAQI: number;
+  vulnerableGroups: string[];
+  maskRecommendation: string;
+  outdoorWindow: string;
+}
+
 // Breath Exposure Types
 export interface BreathExposure {
   totalPM25Inhaled: number;

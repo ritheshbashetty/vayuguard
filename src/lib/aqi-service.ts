@@ -6,6 +6,24 @@ const OPEN_METEO_GEO_URL = 'https://geocoding-api.open-meteo.com/v1/search';
 const OPEN_METEO_AQ_URL = 'https://air-quality-api.open-meteo.com/v1/air-quality';
 const OPEN_METEO_WEATHER_URL = 'https://api.open-meteo.com/v1/forecast';
 
+interface WaqiFeedResponse {
+  status?: string;
+  data?: {
+    aqi?: number;
+    city?: { name?: string };
+    dominentpol?: string;
+    time?: { s?: string };
+    iaqi?: AQIData['iaqi'];
+    forecast?: AQIData['forecast'];
+  };
+}
+
+interface WaqiSearchStation {
+  station?: { name?: string };
+  aqi?: string;
+  uid: number;
+}
+
 function hasValidWaqiToken(): boolean {
   const token = process.env.WAQI_API_TOKEN?.trim();
   return Boolean(token && token !== 'demo' && token !== 'your_waqi_token_here');
@@ -15,6 +33,34 @@ function resolveKnownCoords(city: string): { name: string; lat: number; lng: num
   const normalized = city.trim().toLowerCase();
   const match = DEMO_CITIES.find((c) => c.name.toLowerCase() === normalized);
   return match ? { name: match.name, lat: match.lat, lng: match.lng } : null;
+}
+
+async function fetchWaqiFeed(feedPath: string, fallbackName: string): Promise<AQIData | null> {
+  if (!hasValidWaqiToken()) return null;
+  try {
+    const token = process.env.WAQI_API_TOKEN!;
+    const response = await fetch(
+      `${WAQI_BASE_URL}/feed/${feedPath}/?token=${encodeURIComponent(token)}`,
+      { next: { revalidate: 300 } }
+    );
+    const data: WaqiFeedResponse = await response.json();
+    if (data.status === 'ok' && typeof data.data?.aqi === 'number') {
+      const stationName = data.data.city?.name || fallbackName;
+      return {
+        aqi: data.data.aqi,
+        city: stationName,
+        station: stationName,
+        dominentPol: data.data.dominentpol || 'pm25',
+        time: data.data.time?.s || new Date().toISOString(),
+        iaqi: data.data.iaqi || {},
+        forecast: data.data.forecast,
+      };
+    }
+    return null;
+  } catch (error) {
+    console.error('WAQI API error:', error);
+    return null;
+  }
 }
 
 async function geocodeCity(city: string): Promise<{ name: string; lat: number; lng: number } | null> {
@@ -37,6 +83,7 @@ async function geocodeCity(city: string): Promise<{ name: string; lat: number; l
   }
 }
 
+/** Aggregates hourly Open-Meteo pollutant/AQI series into up to 7 daily summaries. */
 export function aggregateDailyForecast(
   times: string[] = [],
   values: number[] = []
@@ -85,9 +132,6 @@ async function getOpenMeteoAQIByCoords(
     const current = aqJson?.current;
     if (!current || typeof current.us_aqi !== 'number') return null;
 
-    const pm25Daily = aggregateDailyForecast(aqJson?.hourly?.time, aqJson?.hourly?.us_aqi);
-    const pm10Daily = aggregateDailyForecast(aqJson?.hourly?.time, aqJson?.hourly?.pm10);
-
     return {
       aqi: Math.round(current.us_aqi),
       city: cityLabel,
@@ -125,8 +169,8 @@ async function getOpenMeteoAQIByCoords(
       },
       forecast: {
         daily: {
-          pm25: pm25Daily,
-          pm10: pm10Daily,
+          pm25: aggregateDailyForecast(aqJson?.hourly?.time, aqJson?.hourly?.us_aqi),
+          pm10: aggregateDailyForecast(aqJson?.hourly?.time, aqJson?.hourly?.pm10),
         },
       },
     };
@@ -136,68 +180,25 @@ async function getOpenMeteoAQIByCoords(
   }
 }
 
+/** Fetches live AQI by city name, preferring WAQI when tokenized and Open-Meteo otherwise. */
 export async function getAQIByCity(city: string): Promise<AQIData | null> {
-  if (hasValidWaqiToken()) {
-    try {
-      const token = process.env.WAQI_API_TOKEN!;
-      const response = await fetch(
-        `${WAQI_BASE_URL}/feed/${encodeURIComponent(city)}/?token=${encodeURIComponent(token)}`,
-        { next: { revalidate: 300 } }
-      );
-      const data = await response.json();
-
-      if (data.status === 'ok' && typeof data.data?.aqi === 'number') {
-        return {
-          aqi: data.data.aqi,
-          city: data.data.city?.name || city,
-          station: data.data.city?.name || city,
-          dominentPol: data.data.dominentpol || 'pm25',
-          time: data.data.time?.s || new Date().toISOString(),
-          iaqi: data.data.iaqi || {},
-          forecast: data.data.forecast,
-        };
-      }
-    } catch (error) {
-      console.error('WAQI API error:', error);
-    }
-  }
+  const waqi = await fetchWaqiFeed(encodeURIComponent(city), city);
+  if (waqi) return waqi;
 
   const coords = await geocodeCity(city);
-  if (coords) {
-    return getOpenMeteoAQIByCoords(coords.lat, coords.lng, coords.name);
-  }
-  return null;
+  return coords ? getOpenMeteoAQIByCoords(coords.lat, coords.lng, coords.name) : null;
 }
 
+/** Fetches live AQI by latitude/longitude coordinates. */
 export async function getAQIByCoords(lat: number, lng: number): Promise<AQIData | null> {
-  if (hasValidWaqiToken()) {
-    try {
-      const token = process.env.WAQI_API_TOKEN!;
-      const response = await fetch(
-        `${WAQI_BASE_URL}/feed/geo:${lat};${lng}/?token=${encodeURIComponent(token)}`,
-        { next: { revalidate: 300 } }
-      );
-      const data = await response.json();
+  const label = `Location (${lat.toFixed(2)}, ${lng.toFixed(2)})`;
+  const waqi = await fetchWaqiFeed(`geo:${lat};${lng}`, label);
+  if (waqi) return waqi;
 
-      if (data.status === 'ok' && typeof data.data?.aqi === 'number') {
-        return {
-          aqi: data.data.aqi,
-          city: data.data.city?.name || `${lat.toFixed(2)}, ${lng.toFixed(2)}`,
-          station: data.data.city?.name || 'Unknown Station',
-          dominentPol: data.data.dominentpol || 'pm25',
-          time: data.data.time?.s || new Date().toISOString(),
-          iaqi: data.data.iaqi || {},
-          forecast: data.data.forecast,
-        };
-      }
-    } catch (error) {
-      console.error('WAQI API error:', error);
-    }
-  }
-
-  return getOpenMeteoAQIByCoords(lat, lng, `Location (${lat.toFixed(2)}, ${lng.toFixed(2)})`);
+  return getOpenMeteoAQIByCoords(lat, lng, label);
 }
 
+/** Searches WAQI monitoring stations when a valid WAQI token is configured. */
 export async function searchStations(keyword: string): Promise<Array<{ name: string; aqi: number; uid: number }>> {
   if (!hasValidWaqiToken()) return [];
   try {
@@ -205,10 +206,10 @@ export async function searchStations(keyword: string): Promise<Array<{ name: str
     const response = await fetch(
       `${WAQI_BASE_URL}/search/?keyword=${encodeURIComponent(keyword)}&token=${encodeURIComponent(token)}`
     );
-    const data = await response.json();
+    const data: { status?: string; data?: WaqiSearchStation[] } = await response.json();
 
     if (data.status === 'ok' && Array.isArray(data.data)) {
-      return data.data.slice(0, 15).map((station: { station?: { name?: string }; aqi?: string; uid: number }) => ({
+      return data.data.slice(0, 15).map((station) => ({
         name: station.station?.name || 'Unknown',
         aqi: parseInt(station.aqi || '0', 10) || 0,
         uid: station.uid,
@@ -221,9 +222,7 @@ export async function searchStations(keyword: string): Promise<Array<{ name: str
   }
 }
 
-/**
- * Deterministic fallback AQI & 7-day winter smog forecast data for demo/offline resilience.
- */
+/** Deterministic fallback AQI & 7-day winter smog forecast data for offline resilience. */
 export function getDemoAQIData(city: string): AQIData {
   const demoAQIs: Record<string, number> = {
     delhi: 285,

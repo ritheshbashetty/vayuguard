@@ -73,9 +73,9 @@ VāyuGuard uses a **Hybrid Intelligence Architecture** pairing **Google Gemini 2
 
 ## 5. Security, Accessibility & Testing
 
-- **Security**: Strict input validation & sanitization (`src/lib/validation.ts`) blocks malformed city names, out-of-range coordinates, and control characters; HTTP security headers (`X-Frame-Options: DENY`, `X-Content-Type-Options: nosniff`, `Referrer-Policy`) are enforced in `next.config.js`; pure React rendering (`FormattedText.tsx`) avoids `dangerouslySetInnerHTML` XSS risks.
-- **Accessibility**: Skip-to-content link, semantic landmarks (`header`, `nav`, `main`, `aside`), `aria-live="polite"` regions for live AQI & AI chat updates, `aria-expanded` / `aria-pressed` states, keyboard focus indicators, and `motion-reduce` particle fallbacks.
-- **Automated Tests**: Unit and integration tests in `tests/core.test.ts` verify AQI math, impact calculations, vulnerability escalation, routine generation, and input validation.
+- **Security**: Strict input validation & sanitization (`src/lib/validation.ts`) blocks malformed city names, out-of-range coordinates, malformed JSON payloads, and control characters; HTTP security headers (`X-Frame-Options: DENY`, `X-Content-Type-Options: nosniff`, `Referrer-Policy`, `Strict-Transport-Security`, `Cross-Origin-Opener-Policy`) are enforced in `next.config.js`; pure React rendering (`FormattedText.tsx`) avoids `dangerouslySetInnerHTML` XSS risks.
+- **Accessibility**: Skip-to-content link, semantic landmarks (`header`, `nav`, `main`, `aside`), `aria-live="polite"` regions, `role="progressbar"` metrics, keyboard-navigable `tablist`/`tabpanel` controls (`community/page.tsx`), `aria-controls` accordions, visible `focus-visible` rings, and `motion-reduce` particle fallbacks.
+- **Automated Tests & Typechecking**: 12 unit and API integration tests in `tests/core.test.ts` and `tests/api.test.ts` verify AQI math, impact calculations, vulnerability escalation, routine generation, input validation, and all 3 `/api/*` route handlers, enforced alongside `tsc --noEmit`, ESLint, and Next.js production builds in CI.
 
 ---
 
@@ -95,6 +95,7 @@ Open [http://localhost:3000](http://localhost:3000).
 
 ### Run Tests & Production Build
 ```bash
+npm run typecheck
 npm test
 npm run lint
 npm run build

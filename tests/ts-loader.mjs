@@ -5,6 +5,9 @@ import fs from 'node:fs';
 const projectRoot = path.resolve(import.meta.dirname, '..');
 
 export async function resolve(specifier, context, nextResolve) {
+  if (specifier === 'next/server') {
+    return nextResolve('next/server.js', context);
+  }
   let target = specifier;
   if (target.startsWith('@/')) {
     target = path.join(projectRoot, 'src', target.slice(2));

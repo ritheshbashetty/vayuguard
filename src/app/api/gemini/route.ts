@@ -4,10 +4,12 @@ import {
   getPersonalizedRoutine,
   getIndoorHackAdvice,
   getSustainableAlternatives,
+  type GeminiResult,
 } from '@/lib/gemini';
 import {
   clampNumber,
   isValidGeminiType,
+  safeParseJsonObject,
   sanitizeCity,
   sanitizeStringArray,
   sanitizeText,
@@ -15,14 +17,17 @@ import {
 
 export async function POST(request: NextRequest) {
   try {
-    const body = await request.json().catch(() => null);
-    if (!body || typeof body !== 'object') {
+    const body = await safeParseJsonObject(request);
+    if (!body) {
       return NextResponse.json({ error: 'Invalid JSON request body' }, { status: 400 });
     }
 
     const type = isValidGeminiType(body.type) ? body.type : 'chat';
     const prompt = sanitizeText(body.prompt, 1000);
-    const rawContext = body.context && typeof body.context === 'object' ? body.context : {};
+    const rawContext =
+      body.context && typeof body.context === 'object' && !Array.isArray(body.context)
+        ? (body.context as Record<string, unknown>)
+        : {};
 
     const aqi = clampNumber(rawContext.aqi, 0, 500, 180);
     const city = sanitizeCity(rawContext.city, 'Delhi');
@@ -37,8 +42,7 @@ export async function POST(request: NextRequest) {
       return NextResponse.json({ error: 'Prompt is required for chat queries' }, { status: 400 });
     }
 
-    let result: { text: string; source: 'gemini' | 'decision-engine' };
-
+    let result: GeminiResult;
     switch (type) {
       case 'routine':
         result = await getPersonalizedRoutine(
@@ -63,9 +67,6 @@ export async function POST(request: NextRequest) {
     return NextResponse.json({ response: result.text, source: result.source });
   } catch (error) {
     console.error('Gemini route error:', error);
-    return NextResponse.json(
-      { error: 'Unable to process request right now' },
-      { status: 500 }
-    );
+    return NextResponse.json({ error: 'Unable to process request right now' }, { status: 500 });
   }
 }

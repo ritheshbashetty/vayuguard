@@ -2,8 +2,12 @@
 
 import React, { useState } from 'react';
 import Navbar from '@/components/layout/Navbar';
+import ReportsTab, { type CommunityReportItem } from '@/components/community/ReportsTab';
+import ChallengesTab from '@/components/community/ChallengesTab';
+import LeaderboardTab from '@/components/community/LeaderboardTab';
+import type { CommunityChallenge } from '@/types';
 
-const initialReports = [
+const INITIAL_REPORTS: CommunityReportItem[] = [
   {
     id: '1',
     userName: 'Priya S.',
@@ -54,7 +58,7 @@ const initialReports = [
   },
 ];
 
-const initialChallenges = [
+const INITIAL_CHALLENGES: CommunityChallenge[] = [
   {
     id: '1',
     title: '🚶 Car-Free Commute Week',
@@ -90,7 +94,7 @@ const initialChallenges = [
   },
 ];
 
-const leaderboard = [
+const LEADERBOARD = [
   { rank: 1, name: 'GreenFamily_Delhi', karma: 2450, actions: 89, badge: '🥇' },
   { rank: 2, name: 'EcoWarrior_Mumbai', karma: 2180, actions: 76, badge: '🥈' },
   { rank: 3, name: 'CleanAir_Kolkata', karma: 1950, actions: 72, badge: '🥉' },
@@ -99,36 +103,46 @@ const leaderboard = [
   { rank: 6, name: 'You', karma: 115, actions: 8, badge: '🌟' },
 ];
 
+type TabId = 'reports' | 'challenges' | 'leaderboard';
+
 export default function CommunityPage() {
-  const [activeTab, setActiveTab] = useState<'reports' | 'challenges' | 'leaderboard'>('reports');
-  const [reports, setReports] = useState(initialReports);
-  const [challenges, setChallenges] = useState(initialChallenges);
+  const [activeTab, setActiveTab] = useState<TabId>('reports');
+  const [reports, setReports] = useState(INITIAL_REPORTS);
+  const [challenges, setChallenges] = useState(INITIAL_CHALLENGES);
   const [joinedChallenges, setJoinedChallenges] = useState<Record<string, boolean>>({});
   const [upvotedReports, setUpvotedReports] = useState<Record<string, boolean>>({});
-  const [newReport, setNewReport] = useState({ area: '', source: '', description: '', aqi: '' });
-  const [showForm, setShowForm] = useState(false);
 
-  function handleReportSubmit(e: React.FormEvent) {
-    e.preventDefault();
-    if (!newReport.area.trim() || !newReport.description.trim()) return;
-    const parsedAqi = Math.max(0, Math.min(500, parseInt(newReport.aqi || '250', 10) || 250));
+  const tabs: Array<{ id: TabId; label: string; count: number | null }> = [
+    { id: 'reports', label: '📍 Pollution Reports', count: reports.length },
+    { id: 'challenges', label: '🎯 Challenges', count: challenges.length },
+    { id: 'leaderboard', label: '🏆 Leaderboard', count: null },
+  ];
+
+  function handleTabKeyDown(e: React.KeyboardEvent, index: number) {
+    if (e.key === 'ArrowRight') {
+      e.preventDefault();
+      setActiveTab(tabs[(index + 1) % tabs.length].id);
+    } else if (e.key === 'ArrowLeft') {
+      e.preventDefault();
+      setActiveTab(tabs[(index - 1 + tabs.length) % tabs.length].id);
+    }
+  }
+
+  function handleAddReport(
+    input: Omit<CommunityReportItem, 'id' | 'userName' | 'city' | 'timestamp' | 'upvotes' | 'verified'>
+  ) {
     setReports((prev) => [
       {
         id: `${Date.now()}`,
         userName: 'You',
-        area: newReport.area.trim(),
         city: 'Delhi NCR',
-        reportedAQI: parsedAqi,
-        pollutionSource: newReport.source.trim() || 'Local smoke/dust',
-        description: newReport.description.trim(),
         timestamp: 'Just now',
         upvotes: 1,
         verified: false,
+        ...input,
       },
       ...prev,
     ]);
-    setNewReport({ area: '', source: '', description: '', aqi: '' });
-    setShowForm(false);
   }
 
   function handleUpvote(id: string) {
@@ -157,252 +171,45 @@ export default function CommunityPage() {
         </div>
 
         <div className="flex flex-wrap gap-2 mb-8" role="tablist" aria-label="Community sections">
-          {[
-            { id: 'reports' as const, label: '📍 Pollution Reports', count: reports.length },
-            { id: 'challenges' as const, label: '🎯 Challenges', count: challenges.length },
-            { id: 'leaderboard' as const, label: '🏆 Leaderboard', count: null },
-          ].map((tab) => (
+          {tabs.map((tab, index) => (
             <button
               key={tab.id}
+              id={`tab-${tab.id}`}
               type="button"
               role="tab"
               aria-selected={activeTab === tab.id}
+              aria-controls={`panel-${tab.id}`}
+              onKeyDown={(e) => handleTabKeyDown(e, index)}
               onClick={() => setActiveTab(tab.id)}
-              className={`px-4 py-2.5 rounded-xl text-sm font-medium transition-all ${
+              className={`px-4 py-2.5 rounded-xl text-sm font-medium transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-400 ${
                 activeTab === tab.id
                   ? 'bg-emerald-500/20 text-emerald-300 border border-emerald-500/35'
-                  : 'bg-white/5 text-gray-300 hover:bg-white/10 border border-transparent'
+                  : 'bg-white/5 text-gray-200 hover:bg-white/10 border border-transparent'
               }`}
             >
-              {tab.label} {tab.count !== null && <span className="ml-1 opacity-70">({tab.count})</span>}
+              {tab.label} {tab.count !== null && <span className="ml-1 opacity-75">({tab.count})</span>}
             </button>
           ))}
         </div>
 
         {activeTab === 'reports' && (
-          <section className="space-y-6">
-            <div className="flex justify-between items-center">
-              <h2 className="text-xl font-semibold text-white">Recent Hyperlocal Reports</h2>
-              <button
-                type="button"
-                onClick={() => setShowForm(!showForm)}
-                className="px-4 py-2 rounded-xl bg-gradient-to-r from-emerald-500 to-teal-600 text-white text-sm font-medium hover:shadow-lg transition-all"
-              >
-                {showForm ? 'Cancel' : '+ Report Hotspot'}
-              </button>
-            </div>
-
-            {showForm && (
-              <form onSubmit={handleReportSubmit} className="glass-card p-6 space-y-4">
-                <h3 className="text-lg font-semibold text-white">Submit a Local Pollution Report</h3>
-                <div className="grid md:grid-cols-2 gap-4">
-                  <div>
-                    <label htmlFor="report-area" className="sr-only">
-                      Area or Locality
-                    </label>
-                    <input
-                      id="report-area"
-                      required
-                      placeholder="Area / Locality (e.g. Rohini Sec 7)"
-                      value={newReport.area}
-                      onChange={(e) => setNewReport({ ...newReport, area: e.target.value })}
-                      className="w-full bg-white/5 border border-white/15 rounded-lg px-3 py-2.5 text-white text-sm focus:outline-none focus:border-emerald-400"
-                    />
-                  </div>
-                  <div>
-                    <label htmlFor="report-source" className="sr-only">
-                      Pollution Source
-                    </label>
-                    <input
-                      id="report-source"
-                      placeholder="Source (e.g. Construction dust, Waste burning)"
-                      value={newReport.source}
-                      onChange={(e) => setNewReport({ ...newReport, source: e.target.value })}
-                      className="w-full bg-white/5 border border-white/15 rounded-lg px-3 py-2.5 text-white text-sm focus:outline-none focus:border-emerald-400"
-                    />
-                  </div>
-                  <div>
-                    <label htmlFor="report-aqi" className="sr-only">
-                      Estimated AQI
-                    </label>
-                    <input
-                      id="report-aqi"
-                      placeholder="Estimated AQI (0–500)"
-                      type="number"
-                      min="0"
-                      max="500"
-                      value={newReport.aqi}
-                      onChange={(e) => setNewReport({ ...newReport, aqi: e.target.value })}
-                      className="w-full bg-white/5 border border-white/15 rounded-lg px-3 py-2.5 text-white text-sm focus:outline-none focus:border-emerald-400"
-                    />
-                  </div>
-                  <div>
-                    <label htmlFor="report-desc" className="sr-only">
-                      Description
-                    </label>
-                    <textarea
-                      id="report-desc"
-                      required
-                      placeholder="Describe what you observe"
-                      value={newReport.description}
-                      onChange={(e) => setNewReport({ ...newReport, description: e.target.value })}
-                      className="w-full bg-white/5 border border-white/15 rounded-lg px-3 py-2.5 text-white text-sm focus:outline-none focus:border-emerald-400 resize-none"
-                    />
-                  </div>
-                </div>
-                <button
-                  type="submit"
-                  className="px-6 py-2.5 rounded-xl bg-emerald-500 text-white text-sm font-medium hover:bg-emerald-600 transition-all"
-                >
-                  Submit Report
-                </button>
-              </form>
-            )}
-
-            <div className="space-y-4">
-              {reports.map((report) => (
-                <article key={report.id} className="glass-card p-5 hover:bg-white/10 transition-all">
-                  <div className="flex items-start justify-between">
-                    <div className="flex-1">
-                      <div className="flex items-center space-x-2 mb-2">
-                        <span className="text-sm font-semibold text-white">
-                          {report.area}, {report.city}
-                        </span>
-                        {report.verified && (
-                          <span className="px-2 py-0.5 rounded-full bg-emerald-500/15 text-emerald-300 text-xs">
-                            ✓ Verified
-                          </span>
-                        )}
-                      </div>
-                      <p className="text-sm text-gray-300 mb-2">{report.description}</p>
-                      <div className="flex flex-wrap items-center gap-4 text-xs text-gray-400">
-                        <span>👤 {report.userName}</span>
-                        <span>🏭 {report.pollutionSource}</span>
-                        <span>🕐 {report.timestamp}</span>
-                      </div>
-                    </div>
-                    <div className="text-right ml-4">
-                      <div
-                        className={`text-2xl font-bold ${
-                          report.reportedAQI > 300
-                            ? 'text-red-400'
-                            : report.reportedAQI > 200
-                              ? 'text-orange-400'
-                              : 'text-yellow-400'
-                        }`}
-                      >
-                        {report.reportedAQI}
-                      </div>
-                      <p className="text-xs text-gray-400">AQI</p>
-                      <button
-                        type="button"
-                        onClick={() => handleUpvote(report.id)}
-                        aria-pressed={Boolean(upvotedReports[report.id])}
-                        className={`mt-2 px-3 py-1 rounded-lg text-xs transition-colors ${
-                          upvotedReports[report.id]
-                            ? 'bg-emerald-500/20 text-emerald-300'
-                            : 'bg-white/5 text-gray-300 hover:bg-white/10'
-                        }`}
-                      >
-                        👍 {report.upvotes}
-                      </button>
-                    </div>
-                  </div>
-                </article>
-              ))}
-            </div>
-          </section>
+          <ReportsTab
+            reports={reports}
+            upvotedReports={upvotedReports}
+            onUpvote={handleUpvote}
+            onAddReport={handleAddReport}
+          />
         )}
 
         {activeTab === 'challenges' && (
-          <section className="space-y-6">
-            {challenges.map((challenge) => {
-              const joined = Boolean(joinedChallenges[challenge.id]);
-              return (
-                <article key={challenge.id} className="glass-card p-6">
-                  <div className="flex items-start justify-between mb-4">
-                    <div>
-                      <h2 className="text-xl font-bold text-white mb-1">{challenge.title}</h2>
-                      <p className="text-sm text-gray-300">{challenge.description}</p>
-                    </div>
-                    <span className="px-3 py-1 rounded-full bg-amber-500/15 text-amber-300 text-xs whitespace-nowrap">
-                      Ends {challenge.endDate}
-                    </span>
-                  </div>
-
-                  <div className="mb-4">
-                    <div className="flex justify-between text-sm mb-2">
-                      <span className="text-gray-300">
-                        {challenge.current.toLocaleString()} / {challenge.target.toLocaleString()} {challenge.unit}
-                      </span>
-                      <span className="text-emerald-400 font-medium">
-                        {Math.min(100, Math.round((challenge.current / challenge.target) * 100))}%
-                      </span>
-                    </div>
-                    <div className="w-full h-3 bg-white/5 rounded-full overflow-hidden">
-                      <div
-                        className="h-full rounded-full bg-gradient-to-r from-emerald-500 to-teal-500 transition-all duration-700"
-                        style={{ width: `${Math.min(100, (challenge.current / challenge.target) * 100)}%` }}
-                      />
-                    </div>
-                  </div>
-
-                  <div className="flex flex-wrap items-center justify-between gap-3">
-                    <div className="flex flex-wrap items-center gap-4 text-sm text-gray-400">
-                      <span>👥 {challenge.participants.toLocaleString()} participants</span>
-                      <span>🎁 {challenge.reward}</span>
-                    </div>
-                    <button
-                      type="button"
-                      onClick={() => handleJoinChallenge(challenge.id)}
-                      disabled={joined}
-                      className={`px-4 py-2 rounded-xl text-sm font-medium transition-all border ${
-                        joined
-                          ? 'bg-emerald-500/20 text-emerald-300 border-emerald-500/30 cursor-default'
-                          : 'bg-emerald-500/15 text-emerald-300 hover:bg-emerald-500/30 border-emerald-500/25'
-                      }`}
-                    >
-                      {joined ? '✓ Joined' : 'Join Challenge'}
-                    </button>
-                  </div>
-                </article>
-              );
-            })}
-          </section>
+          <ChallengesTab
+            challenges={challenges}
+            joinedChallenges={joinedChallenges}
+            onJoin={handleJoinChallenge}
+          />
         )}
 
-        {activeTab === 'leaderboard' && (
-          <section className="glass-card overflow-hidden">
-            <div className="p-6 border-b border-white/10">
-              <h2 className="text-xl font-bold text-white">🏆 Community Leaderboard</h2>
-              <p className="text-sm text-gray-300 mt-1">Top households reducing urban smog this month</p>
-            </div>
-            <div className="divide-y divide-white/5">
-              {leaderboard.map((entry) => (
-                <div
-                  key={entry.rank}
-                  className={`px-6 py-4 flex items-center justify-between hover:bg-white/5 transition-all ${
-                    entry.name === 'You' ? 'bg-emerald-500/10 border-l-2 border-emerald-500' : ''
-                  }`}
-                >
-                  <div className="flex items-center space-x-4">
-                    <span className="text-2xl w-10 text-center">{entry.badge}</span>
-                    <div>
-                      <p className={`font-semibold ${entry.name === 'You' ? 'text-emerald-300' : 'text-white'}`}>
-                        {entry.name}
-                      </p>
-                      <p className="text-xs text-gray-400">{entry.actions} actions this month</p>
-                    </div>
-                  </div>
-                  <div className="text-right">
-                    <p className="text-lg font-bold text-white">{entry.karma.toLocaleString()}</p>
-                    <p className="text-xs text-gray-400">Karma Points</p>
-                  </div>
-                </div>
-              ))}
-            </div>
-          </section>
-        )}
+        {activeTab === 'leaderboard' && <LeaderboardTab entries={LEADERBOARD} />}
       </main>
     </div>
   );

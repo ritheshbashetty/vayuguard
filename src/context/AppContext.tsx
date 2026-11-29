@@ -1,8 +1,10 @@
 'use client';
 
-import React, { createContext, useContext, useState, useCallback, ReactNode } from 'react';
+import React, { createContext, useContext, useState, useCallback, useEffect, ReactNode } from 'react';
 import { AQIData, UserProfile, ImpactAction, ImpactMetrics, ChatMessage } from '@/types';
 import { calculateTotalImpact } from '@/lib/impact-calculator';
+
+const STORAGE_KEY = 'vayuguard_impact_actions_v1';
 
 interface AppState {
   aqiData: AQIData | null;
@@ -36,6 +38,19 @@ const defaultMetrics: ImpactMetrics = {
   communityRank: 100,
 };
 
+function isValidImpactAction(item: unknown): item is ImpactAction {
+  if (!item || typeof item !== 'object') return false;
+  const record = item as Record<string, unknown>;
+  return (
+    typeof record.id === 'string' &&
+    typeof record.date === 'string' &&
+    typeof record.action === 'string' &&
+    typeof record.pm25Impact === 'number' &&
+    typeof record.co2Impact === 'number' &&
+    typeof record.points === 'number'
+  );
+}
+
 const AppContext = createContext<AppContextType | undefined>(undefined);
 
 export function AppProvider({ children }: { children: ReactNode }) {
@@ -50,17 +65,42 @@ export function AppProvider({ children }: { children: ReactNode }) {
     isDemoMode: true,
   });
 
+  useEffect(() => {
+    try {
+      const saved = window.localStorage.getItem(STORAGE_KEY);
+      if (!saved) return;
+      const parsed: unknown = JSON.parse(saved);
+      if (Array.isArray(parsed)) {
+        const valid = parsed.filter(isValidImpactAction).slice(0, 100);
+        if (valid.length > 0) {
+          setState((prev) => ({
+            ...prev,
+            impactActions: valid,
+            impactMetrics: calculateTotalImpact(valid),
+          }));
+        }
+      }
+    } catch {
+      // Ignore unavailable or corrupted localStorage
+    }
+  }, []);
+
   const setAQIData = useCallback((data: AQIData | null) => {
-    setState(prev => ({ ...prev, aqiData: data }));
+    setState((prev) => ({ ...prev, aqiData: data }));
   }, []);
 
   const setUserProfile = useCallback((profile: UserProfile | null) => {
-    setState(prev => ({ ...prev, userProfile: profile }));
+    setState((prev) => ({ ...prev, userProfile: profile }));
   }, []);
 
   const addImpactAction = useCallback((action: ImpactAction) => {
-    setState(prev => {
-      const newActions = [...prev.impactActions, action];
+    setState((prev) => {
+      const newActions = [action, ...prev.impactActions].slice(0, 100);
+      try {
+        window.localStorage.setItem(STORAGE_KEY, JSON.stringify(newActions));
+      } catch {
+        // Ignore storage quota errors
+      }
       return {
         ...prev,
         impactActions: newActions,
@@ -70,32 +110,34 @@ export function AppProvider({ children }: { children: ReactNode }) {
   }, []);
 
   const addChatMessage = useCallback((message: ChatMessage) => {
-    setState(prev => ({ ...prev, chatMessages: [...prev.chatMessages, message] }));
+    setState((prev) => ({ ...prev, chatMessages: [...prev.chatMessages, message] }));
   }, []);
 
   const setSelectedCity = useCallback((city: string) => {
-    setState(prev => ({ ...prev, selectedCity: city }));
+    setState((prev) => ({ ...prev, selectedCity: city }));
   }, []);
 
   const setIsLoading = useCallback((loading: boolean) => {
-    setState(prev => ({ ...prev, isLoading: loading }));
+    setState((prev) => ({ ...prev, isLoading: loading }));
   }, []);
 
   const setIsDemoMode = useCallback((demo: boolean) => {
-    setState(prev => ({ ...prev, isDemoMode: demo }));
+    setState((prev) => ({ ...prev, isDemoMode: demo }));
   }, []);
 
   return (
-    <AppContext.Provider value={{
-      ...state,
-      setAQIData,
-      setUserProfile,
-      addImpactAction,
-      addChatMessage,
-      setSelectedCity,
-      setIsLoading,
-      setIsDemoMode,
-    }}>
+    <AppContext.Provider
+      value={{
+        ...state,
+        setAQIData,
+        setUserProfile,
+        addImpactAction,
+        addChatMessage,
+        setSelectedCity,
+        setIsLoading,
+        setIsDemoMode,
+      }}
+    >
       {children}
     </AppContext.Provider>
   );
