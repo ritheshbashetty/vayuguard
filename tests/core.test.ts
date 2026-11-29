@@ -21,6 +21,7 @@ import {
   validateCoordinates,
   isValidGeminiType,
 } from '../src/lib/validation.ts';
+import { aggregateDailyForecast } from '../src/lib/aqi-service.ts';
 
 test('AQI threshold classification and PM2.5 conversion', () => {
   assert.equal(getAQILevel(35).level, 'good');
@@ -105,4 +106,14 @@ test('Validation helpers reject malformed inputs and clamp ranges', () => {
   assert.equal(validateCoordinates('95', '77.2'), null);
   assert.equal(isValidGeminiType('routine'), true);
   assert.equal(isValidGeminiType('malicious'), false);
+});
+
+test('Open-Meteo hourly forecast aggregates cleanly into daily averages', () => {
+  const daily = aggregateDailyForecast(
+    ['2026-11-29T06:00', '2026-11-29T14:00', '2026-11-30T06:00', '2026-11-30T14:00'],
+    [240, 160, 200, 140]
+  );
+  assert.equal(daily.length, 2);
+  assert.deepEqual(daily[0], { day: '2026-11-29', avg: 200, max: 240, min: 160 });
+  assert.deepEqual(daily[1], { day: '2026-11-30', avg: 170, max: 200, min: 140 });
 });

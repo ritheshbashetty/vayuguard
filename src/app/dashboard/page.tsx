@@ -237,9 +237,13 @@ export default function DashboardPage() {
                 {c.name}
               </button>
             ))}
-            {isDemoMode && (
+            {isDemoMode ? (
               <span className="px-3 py-1 rounded-full bg-amber-500/10 border border-amber-500/25 text-amber-300 text-xs">
-                Offline/Demo Telemetry Active
+                Offline/Demo Telemetry
+              </span>
+            ) : (
+              <span className="px-3 py-1 rounded-full bg-emerald-500/10 border border-emerald-500/25 text-emerald-300 text-xs">
+                ● Live Telemetry
               </span>
             )}
           </div>

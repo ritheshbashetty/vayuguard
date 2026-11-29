@@ -1,5 +1,8 @@
 # VāyuGuard — AI-Powered Winter Smog Defense System
 
+**Live Deployed App:** [https://vayuguard-pi.vercel.app](https://vayuguard-pi.vercel.app)  
+**GitHub Repository:** [https://github.com/ritheshbashetty/vayuguard](https://github.com/ritheshbashetty/vayuguard)
+
 **VāyuGuard** is a GenAI-powered assistant designed to help urban families and communities navigate severe winter smog and urban air pollution. It combines real-time AQI telemetry, a multi-factor family vulnerability decision engine, and Google Gemini AI to deliver tailored low-emission daily routines, science-backed indoor air quality hacks, and sustainable alternatives — while clearly quantifying the direct health and carbon impact of every choice.
 
 ---
@@ -52,7 +55,7 @@ VāyuGuard uses a **Hybrid Intelligence Architecture** pairing **Google Gemini 2
 | `/community` | **Community SmogMap** | Hyperlocal pollution hotspot reporting with upvotes, clean-air community challenges, and household leaderboard |
 
 ### API Endpoints
-- `GET /api/aqi` — Fetches real-time WAQI data by `city`, `lat`/`lng`, or `search` keyword, with automatic deterministic winter-smog demo fallback.
+- `GET /api/aqi` — Fetches live air-quality telemetry via WAQI (when `WAQI_API_TOKEN` is configured) or keyless real-time **Open-Meteo Air Quality, Weather & Geocoding APIs** by `city` or `lat`/`lng`, with deterministic winter-smog fallback for offline resilience.
 - `POST /api/gemini` — Validates inputs and dispatches `chat`, `routine`, `indoor`, or `alternatives` requests to Gemini AI with Decision Engine fallback.
 - `POST /api/recommendations` — Computes household vulnerability score and returns 6 prioritized, quantified action cards.
 

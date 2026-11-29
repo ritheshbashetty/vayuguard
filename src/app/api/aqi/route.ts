@@ -22,19 +22,13 @@ export async function GET(request: NextRequest) {
       return NextResponse.json({ stations });
     }
 
-    if (demo || (!process.env.WAQI_API_TOKEN && !rawCity && !latRaw)) {
+    if (demo) {
       const demoData = getDemoAQIData(city);
       return NextResponse.json({ data: demoData, demo: true });
     }
 
     const coords = validateCoordinates(latRaw, lngRaw);
-    let aqiData = null;
-
-    if (coords) {
-      aqiData = await getAQIByCoords(coords.lat, coords.lng);
-    } else if (rawCity) {
-      aqiData = await getAQIByCity(city);
-    }
+    const aqiData = coords ? await getAQIByCoords(coords.lat, coords.lng) : await getAQIByCity(city);
 
     if (!aqiData) {
       const fallback = getDemoAQIData(city);
